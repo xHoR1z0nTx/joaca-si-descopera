@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joacă și Descoperă — Memorie cu Animale</title>
+  <meta name="description" content="Un joc simplu de memorie cu animale, pentru copii. Găsește toate perechile!">
+  <style>
+    :root {
+      --ink: #24324a;
+      --muted: #64748b;
+      --paper: #fffdf7;
+      --blue: #dff3ff;
+      --pink: #ffe3ef;
+      --yellow: #fff1b8;
+      --green: #dff8e7;
+      --accent: #6b63d9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(135deg, #e8f7ff, #fff2f8 55%, #fff8df);
+      display: flex;
+      justify-content: center;
+      padding: 24px 14px;
+    }
+    main { width: min(760px, 100%); }
+    header { text-align: center; margin-bottom: 18px; }
+    .logo { font-size: 1rem; font-weight: 800; letter-spacing: .04em; color: var(--accent); }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+    .intro { margin: 0 auto; max-width: 520px; color: var(--muted); font-size: 1.05rem; }
+    .panel {
+      background: rgba(255,255,255,.82);
+      border: 2px solid rgba(107,99,217,.12);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 14px 40px rgba(45, 55, 90, .08);
+    }
+    .stats {
+      display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: #f4f1ff; border-radius: 14px; padding: 10px 16px;
+      min-width: 112px; text-align: center; font-weight: 700;
+    }
+    .stat span { display: block; color: var(--muted); font-size: .78rem; font-weight: 600; }
+    .grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    }
+    .card {
+      border: 0; border-radius: 18px; aspect-ratio: 1 / 1;
+      cursor: pointer; background: var(--accent); color: white;
+      display: grid; place-items: center; position: relative;
+      box-shadow: 0 5px 0 #4e48ad;
+      transition: transform .15s, background .15s;
+      font: inherit; overflow: hidden;
+    }
+    .card:hover:not(:disabled) { transform: translateY(-2px); }
+    .card:focus-visible, .reset:focus-visible { outline: 4px solid #f59e0b; outline-offset: 3px; }
+    .card .front { font-size: clamp(1.5rem, 6vw, 2.8rem); }
+    .card .back { display: none; font-size: clamp(1.7rem, 7vw, 3.2rem); }
+    .card.revealed, .card.matched { background: white; color: var(--ink); box-shadow: 0 5px 0 #d9dce8; }
+    .card.revealed .front, .card.matched .front { display: none; }
+    .card.revealed .back, .card.matched .back { display: block; }
+    .card.matched { background: var(--green); cursor: default; }
+    .card:disabled { cursor: default; }
+    .bottom {
+      display: flex; justify-content: center; align-items: center; gap: 14px;
+      flex-wrap: wrap; margin-top: 18px;
+    }
+    .message { min-height: 1.5em; text-align: center; color: #4e48ad; font-weight: 700; }
+    .reset {
+      border: 0; border-radius: 999px; padding: 12px 22px;
+      background: #ffca65; color: #4b3512; font: inherit; font-weight: 800;
+      cursor: pointer; box-shadow: 0 4px 0 #d99a31;
+    }
+    footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 16px; }
+    @media (max-width: 480px) {
+      .panel { padding: 12px; border-radius: 18px; }
+      .grid { gap: 8px; }
+      .card { border-radius: 13px; }
+      .stat { min-width: 95px; padding: 8px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="logo">🌈 JOACĂ ȘI DESCOPERĂ</div>
+      <h1>Memorie cu animale</h1>
+      <p class="intro">Găsește cele 6 perechi de animale. Întoarce două cartonașe și vezi dacă se potrivesc!</p>
+    </header>
+
+    <section class="panel" aria-label="Joc de memorie">
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span>Mutări</span><strong id="moves">0</strong></div>
+        <div class="stat"><span>Perechi găsite</span><strong id="pairs">0 / 6</strong></div>
+      </div>
+      <div class="grid" id="game" aria-label="Cartonașe de joc"></div>
+      <div class="bottom">
+        <p class="message" id="message" aria-live="polite">Ești gata? Hai să jucăm! 🐾</p>
+        <button class="reset" id="reset" type="button">Joacă din nou</button>
+      </div>
+    </section>
+    <footer>Un joc original, gratuit și fără reclame. Distracție plăcută! 🐻</footer>
+  </main>
+
+  <script>
+    const animals = [
+      { emoji: "🐱", name: "pisică" },
+      { emoji: "🐶", name: "câine" },
+      { emoji: "🦊", name: "vulpe" },
+      { emoji: "🐼", name: "panda" },
+      { emoji: "🐸", name: "broscuță" },
+      { emoji: "🦁", name: "leu" }
+    ];
+
+    const game = document.querySelector("#game");
+    const movesEl = document.querySelector("#moves");
+    const pairsEl = document.querySelector("#pairs");
+    const messageEl = document.querySelector("#message");
+    const resetBtn = document.querySelector("#reset");
+
+    let first = null;
+    let second = null;
+    let lock = false;
+    let moves = 0;
+    let found = 0;
+    let hideTimer = null;
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function createCard(animal, index) {
+      const button = document.createElement("button");
+      button.className = "card";
+      button.type = "button";
+      button.dataset.animal = animal.name;
+      button.setAttribute("aria-label", `Cartonaș ${index + 1}, ascuns`);
+      button.innerHTML = `<span class="front" aria-hidden="true">❔</span><span class="back" aria-hidden="true">${animal.emoji}</span>`;
+      button.addEventListener("click", () => reveal(button, animal));
+      return button;
+    }
+
+    function startGame() {
+      if (hideTimer) clearTimeout(hideTimer);
+      first = second = null;
+      lock = false;
+      moves = 0;
+      found = 0;
+      movesEl.textContent = "0";
+      pairsEl.textContent = "0 / 6";
+      messageEl.textContent = "Ești gata? Hai să jucăm! 🐾";
+      game.innerHTML = "";
+      const deck = shuffle([...animals, ...animals]);
+      deck.forEach((animal, index) => game.appendChild(createCard(animal, index)));
+    }
+
+    function reveal(card, animal) {
+      if (lock || card.classList.contains("revealed") || card.classList.contains("matched")) return;
+      card.classList.add("revealed");
+      card.setAttribute("aria-label", animal.name);
+      if (!first) {
+        first = { card, animal };
+        return;
+      }
+      second = { card, animal };
+      lock = true;
+      moves++;
+      movesEl.textContent = moves;
+
+      if (first.animal.name === second.animal.name) {
+        first.card.classList.add("matched");
+        second.card.classList.add("matched");
+        first.card.disabled = true;
+        second.card.disabled = true;
+        found++;
+        pairsEl.textContent = `${found} / 6`;
+        messageEl.textContent = "Bravo! Ai găsit o pereche! ⭐";
+        first = second = null;
+        lock = false;
+        if (found === animals.length) {
+          messageEl.textContent = `Felicitări! Ai găsit toate perechile în ${moves} mutări! 🎉`;
+        }
+      } else {
+        messageEl.textContent = "Nu se potrivesc. Mai încearcă! 😊";
+        hideTimer = setTimeout(() => {
+          first.card.classList.remove("revealed");
+          second.card.classList.remove("revealed");
+          first.card.setAttribute("aria-label", "Cartonaș ascuns");
+          second.card.setAttribute("aria-label", "Cartonaș ascuns");
+          first = second = null;
+          lock = false;
+          messageEl.textContent = "Încearcă să ții minte unde sunt animalele! 🧠";
+        }, 850);
+      }
+    }
+
+    resetBtn.addEventListener("click", startGame);
+    startGame();
+  </script>
+</body>
+</html>
